@@ -10,6 +10,7 @@ public enum CommandType {
     AIVOX_INIT_BRAND,
     AIVOX_STOP_BRAND,
     JESOOS_START_BRAND,
+    @Deprecated
     JESOOS_START_OTS,
     JESOOS_STOP_OTS,
     JESOOS_OTS_FINISHED,
