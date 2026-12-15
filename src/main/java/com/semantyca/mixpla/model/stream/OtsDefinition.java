@@ -19,6 +19,7 @@ public class OtsDefinition extends SecureDataEntity<UUID> {
     private String name;
     private UUID scriptId;
     private Map<String, Object> userVariables;
+    private UUID brandId;
     private UUID agentId;
     private OtsRunStatus status;
     private List<OtsStatusHistoryEntry> statusHistory;
