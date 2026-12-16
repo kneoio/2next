@@ -47,9 +47,13 @@ public class MailService {
     }
 
     public Uni<Void> send(String to, String subject, String htmlBody, String textBody, String replyTo) {
+        return send("Mixpla", to, subject, htmlBody, textBody, replyTo);
+    }
+
+    private Uni<Void> send(String fromName, String to, String subject, String htmlBody, String textBody, String replyTo) {
         Mail mail = Mail.withHtml(to, subject, htmlBody)
                 .setText(textBody)
-                .setFrom("Mixpla <" + fromAddress + ">");
+                .setFrom(fromName + " <" + fromAddress + ">");
         if (replyTo != null && !replyTo.isBlank()) {
             mail.setReplyTo(replyTo);
         }
@@ -62,12 +66,17 @@ public class MailService {
     }
 
     public Uni<Void> sendTemplate(String to, String subject, String template, LanguageCode language, Map<String, Object> data, String replyTo) {
+        return sendTemplate("Mixpla", to, subject, template, language, data, replyTo);
+    }
+
+    private Uni<Void> sendTemplate(String fromName, String to, String subject, String template, LanguageCode language,
+                                   Map<String, Object> data, String replyTo) {
         Locale locale = mailMessageService.toLocale(language);
         Map<String, Object> payload = new HashMap<>(data != null ? data : Map.of());
         payload.put("footer", mailMessageService.get(language, "mail.footer"));
         String html = templateService.render("mail/" + template + ".html", locale, payload);
         String text = templateService.render("mail/" + template + ".txt", locale, payload);
-        return send(to, subject, html, text, replyTo);
+        return send(fromName, to, subject, html, text, replyTo);
     }
 
     public Uni<Void> sendOtp(String email, String code, LanguageCode language, OtpPurpose purpose) {
@@ -78,7 +87,7 @@ public class MailService {
         data.put("title", mailMessageService.get(language, prefix + ".title"));
         data.put("subtitle", mailMessageService.get(language, prefix + ".subtitle"));
         data.put("note", mailMessageService.get(language, prefix + ".note"));
-        return sendTemplate(email, mailMessageService.get(language, prefix + ".subject"), "otp", language, data);
+        return sendTemplate("Plastiq", email, mailMessageService.get(language, prefix + ".subject"), "otp", language, data, null);
     }
 
     public Uni<Void> sendContributionPlayingSoonAsync(String email, String songTitle, String stationUrl, String brandName, String djName,
