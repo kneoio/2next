@@ -73,21 +73,30 @@ public class MailService {
                                    Map<String, Object> data, String replyTo) {
         Locale locale = mailMessageService.toLocale(language);
         Map<String, Object> payload = new HashMap<>(data != null ? data : Map.of());
-        payload.put("footer", mailMessageService.get(language, "mail.footer"));
+        payload.put("footer", forProduct(language, "mail.footer", fromName));
         String html = templateService.render("mail/" + template + ".html", locale, payload);
         String text = templateService.render("mail/" + template + ".txt", locale, payload);
         return send(fromName, to, subject, html, text, replyTo);
     }
 
     public Uni<Void> sendOtp(String email, String code, LanguageCode language, OtpPurpose purpose) {
-        LOG.infof("Sending %s OTP email to %s in %s", purpose, email, language);
+        return sendOtp(email, code, language, purpose, MailProduct.plastiq);
+    }
+
+    public Uni<Void> sendOtp(String email, String code, LanguageCode language, OtpPurpose purpose, MailProduct product) {
+        LOG.infof("Sending %s %s OTP email to %s in %s", product, purpose, email, language);
         String prefix = purpose.getMessageKeyPrefix();
         Map<String, Object> data = new HashMap<>();
         data.put("code", code);
         data.put("title", mailMessageService.get(language, prefix + ".title"));
         data.put("subtitle", mailMessageService.get(language, prefix + ".subtitle"));
         data.put("note", mailMessageService.get(language, prefix + ".note"));
-        return sendTemplate("Plastiq", email, mailMessageService.get(language, prefix + ".subject"), "otp", language, data, null);
+        return sendTemplate(product.getDisplayName(), email, forProduct(language, prefix + ".subject", product.getDisplayName()),
+                product.getOtpTemplate(), language, data, null);
+    }
+
+    private String forProduct(LanguageCode language, String key, String productName) {
+        return mailMessageService.get(language, key).replace("{product}", productName);
     }
 
     public Uni<Void> sendContributionPlayingSoonAsync(String email, String songTitle, String stationUrl, String brandName, String djName,
