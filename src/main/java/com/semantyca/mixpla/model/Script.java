@@ -21,6 +21,8 @@ public class Script extends SecureDataEntity<UUID> {
     private String description;
     private String color;
     private boolean custom;
+    /** The script's show is for a group of people, not only for the user who started it. */
+    private boolean forGroup;
     private List<UUID> labels;
     private boolean enabled;
     private LanguageTag languageTag;
