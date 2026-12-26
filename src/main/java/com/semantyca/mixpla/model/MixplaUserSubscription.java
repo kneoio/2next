@@ -23,7 +23,6 @@ public class MixplaUserSubscription extends UserSubscription {
     private short supportLevel;
     private boolean customScriptAllowed;
     private Integer maxStations;
-    private boolean bulkUploadAllowed;
     private BigDecimal priceEur;
     private List<String> codecs;
 }
