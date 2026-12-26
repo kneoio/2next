@@ -24,6 +24,7 @@ public class AiAgent extends SimpleReferenceEntity {
     private String manner;
     private boolean enabled;
     private String description;
+    private DjLook look;
 
     public AiAgent() {
         this.preferredLang = new ArrayList<>();
