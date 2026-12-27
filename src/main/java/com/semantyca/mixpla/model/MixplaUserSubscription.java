@@ -4,9 +4,7 @@ import com.semantyca.core.model.UserSubscription;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 import java.time.ZonedDateTime;
-import java.util.List;
 
 @Setter
 @Getter
@@ -15,14 +13,5 @@ public class MixplaUserSubscription extends UserSubscription {
     private ZonedDateTime currentPeriodEnd;
     private ZonedDateTime cancelAt;
     private ZonedDateTime canceledAt;
-    private Integer streamDurationMinutes;
-    private boolean otsAllowed;
-    private Integer maxSongs;
-    private Integer streamQualityKbps;
-    private List<String> djType;
     private short supportLevel;
-    private boolean customScriptAllowed;
-    private Integer maxStations;
-    private BigDecimal priceEur;
-    private List<String> codecs;
 }
