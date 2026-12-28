@@ -10,12 +10,16 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 @ApplicationScoped
 public class MailService {
@@ -23,6 +27,8 @@ public class MailService {
     private static final Logger LOG = Logger.getLogger(MailService.class);
     private static final DateTimeFormatter PLAYING_SOON_TIME_FORMAT =
             DateTimeFormatter.ofPattern("HH:mm zzz", Locale.ENGLISH);
+
+    private static final String PLASTIQ_HEADER_ID = "plastiq-header@mixpla.io";
 
     private final ReactiveMailer mailer;
     private final TemplateService templateService;
@@ -56,6 +62,9 @@ public class MailService {
                 .setFrom(fromName + " <" + fromAddress + ">");
         if (replyTo != null && !replyTo.isBlank()) {
             mail.setReplyTo(replyTo);
+        }
+        if (htmlBody.contains("cid:" + PLASTIQ_HEADER_ID)) {
+            mail.addInlineAttachment("plastiq.png", plastiqHeader(), "image/png", "<" + PLASTIQ_HEADER_ID + ">");
         }
         return mailer.send(mail)
                 .onFailure().invoke(failure -> LOG.errorf(failure, "Failed to send mail to %s subject=%s", to, subject));
@@ -142,6 +151,14 @@ public class MailService {
         data.put("subject", subject);
         data.put("message", message);
         return sendTemplate(to, subject, "message-to-owner", LanguageCode.en, data, replyTo);
+    }
+
+    private static byte[] plastiqHeader() {
+        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("mail/plastiq-header.png")) {
+            return Objects.requireNonNull(in, "mail/plastiq-header.png is missing").readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static String formatRoughDuration(int seconds) {
