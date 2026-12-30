@@ -10,18 +10,27 @@ public final class SongSearch {
     public static final int SLOW_MAX_BPM = 95;
     public static final int FAST_MIN_BPM = 120;
 
+    private static final String DANCE_LABELS = "'danceable', 'dance', 'party', 'workout', 'upbeat', 'energetic'";
+    private static final String DANCE_GENRES = "'house', 'techno', 'trance', 'ebm', 'drum-and-bass'";
+
     private SongSearch() {
     }
 
     public static String matches(String param) {
-        return "(" + phrase(param) + " OR " + everyWord(param, true) + ")";
+        return "(" + phrase(param) + " OR " + everyWord(param, words(), true) + ")";
     }
 
     public static String order(String param, SoundFragmentFilter filter, String tieBreak) {
         List<String> order = new ArrayList<>();
+        String fast = filter != null && filter.getMinBpm() != null && filter.getMinBpm() >= FAST_MIN_BPM ? "TRUE" : null;
         if (param != null) {
-            order.add(phrase(param) + " DESC");
-            order.add(everyWord(param, false) + " DESC NULLS LAST");
+            String word = "(lower(" + param + ") ~ '\\mfast\\M')";
+            fast = fast == null ? word : fast;
+            order.add(everyWord(param, ownWords(), false) + " DESC NULLS LAST");
+            order.add("(" + phrase(param) + " AND trim(lower(" + param + ")) <> 'fast') DESC");
+        }
+        if (fast != null) {
+            danceFirst(order, fast);
         }
         if (filter != null && filter.getMood() != null) {
             order.add("(t.add_info->'moods'->>'" + mood(filter) + "')::numeric DESC");
@@ -44,6 +53,20 @@ public final class SongSearch {
         return sql.toString();
     }
 
+    private static void danceFirst(List<String> order, String fast) {
+        String when = "CASE WHEN " + fast + " THEN ";
+        order.add(when + "coalesce((t.add_info->>'bpm')::numeric >= " + FAST_MIN_BPM + ", false) END DESC NULLS LAST");
+        order.add(when + tagged("mixpla__sound_fragment_labels", "id", "label_id", "__labels", DANCE_LABELS) + " END DESC NULLS LAST");
+        order.add(when + tagged("mixpla__sound_fragment_genres", "sound_fragment_id", "genre_id", "__genres", DANCE_GENRES)
+                + " END DESC NULLS LAST");
+        order.add(when + "(t.add_info->'moods'->>'party')::numeric END DESC NULLS LAST");
+    }
+
+    private static String tagged(String link, String songColumn, String nameColumn, String table, String identifiers) {
+        return "EXISTS (SELECT 1 FROM " + link + " l JOIN " + table + " n ON n.id = l." + nameColumn
+                + " WHERE l." + songColumn + " = t.id AND n.identifier IN (" + identifiers + "))";
+    }
+
     private static String mood(SoundFragmentFilter filter) {
         if (!MOODS.contains(filter.getMood())) {
             throw new IllegalArgumentException("Unknown mood: " + filter.getMood());
@@ -55,14 +78,14 @@ public final class SongSearch {
         return "(strpos(lower(t.search_name), lower(" + param + ")) > 0)";
     }
 
-    private static String everyWord(String param, boolean typos) {
+    private static String everyWord(String param, String words, boolean typos) {
         String found = "strpos(doc.words, CASE WHEN length(w) <= 2 OR w ~ '^[0-9]+$' THEN ' ' || w || ' ' ELSE ' ' || w END) > 0";
         if (typos) {
             found = "(" + found + " OR (length(w) >= 5 AND word_similarity(w, t.search_name) >= 0.6))";
         }
         String query = "regexp_replace(regexp_replace(lower(" + param + "), "
                 + "'\\m([a-g][#b]?)[ -]?(major|minor)\\M', '\\1\\2', 'g'), '\\m([0-9]+) ?bpm\\M', '\\1bpm', 'g')";
-        return "(SELECT bool_and(" + found + ") FROM (SELECT " + words() + " AS words OFFSET 0) doc, "
+        return "(SELECT bool_and(" + found + ") FROM (SELECT " + words + " AS words OFFSET 0) doc, "
                 + "regexp_split_to_table(" + query + ", '[^[:alnum:]#]+') w WHERE w <> '')";
     }
 
@@ -80,6 +103,17 @@ public final class SongSearch {
                 + "round(" + bpm + ")::text, round(" + bpm + ")::text || 'bpm', "
                 + "CASE WHEN " + bpm + " <= " + SLOW_MAX_BPM + " THEN 'slow' WHEN " + bpm + " >= " + FAST_MIN_BPM
                 + " THEN 'fast' WHEN " + bpm + " IS NOT NULL THEN 'medium' END)";
+        return normalized(text);
+    }
+
+    private static String ownWords() {
+        return normalized("concat_ws(' ', "
+                + names("mixpla__sound_fragment_labels", "id", "label_id", "__labels") + ", "
+                + names("mixpla__sound_fragment_genres", "sound_fragment_id", "genre_id", "__genres") + ", "
+                + "concat(t.add_info->>'key', t.add_info->>'scale'), t.add_info->>'scale')");
+    }
+
+    private static String normalized(String text) {
         return "' ' || regexp_replace(lower(" + text + "), '[^[:alnum:]#]+', ' ', 'g') || ' '";
     }
 

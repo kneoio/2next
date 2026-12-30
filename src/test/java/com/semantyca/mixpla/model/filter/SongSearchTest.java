@@ -38,8 +38,20 @@ class SongSearchTest {
         assertEquals("t.reg_date DESC", SongSearch.order(null, null, "t.reg_date DESC"));
         assertEquals("(t.add_info->'moods'->>'sad')::numeric DESC, t.reg_date DESC",
                 SongSearch.order(null, filter("sad", null, null), "t.reg_date DESC"));
-        String withText = SongSearch.order("$2", null, "t.reg_date DESC");
-        assertTrue(withText.startsWith("(strpos(lower(t.search_name), lower($2)) > 0) DESC, "));
-        assertTrue(withText.endsWith(" DESC NULLS LAST, t.reg_date DESC"));
+        assertTrue(SongSearch.order("$2", null, "t.reg_date DESC").endsWith(" DESC NULLS LAST, t.reg_date DESC"));
+    }
+
+    @Test
+    void ownTagsComeBeforeTheText() {
+        String order = SongSearch.order("$2", null, "t.reg_date DESC");
+        assertTrue(order.indexOf("__genres") < order.indexOf("strpos(lower(t.search_name)"));
+        assertFalse(order.substring(0, order.indexOf("strpos(lower(t.search_name)")).contains("top_genres"));
+    }
+
+    @Test
+    void danceSongsComeFirstWhenFastIsAsked() {
+        assertTrue(SongSearch.order("$1", null, "t.reg_date DESC").contains("CASE WHEN (lower($1) ~ '\\mfast\\M') THEN "));
+        assertTrue(SongSearch.order(null, filter(null, 120, null), "t.reg_date DESC").contains("'danceable'"));
+        assertFalse(SongSearch.order(null, filter(null, 60, 95), "t.reg_date DESC").contains("'danceable'"));
     }
 }
