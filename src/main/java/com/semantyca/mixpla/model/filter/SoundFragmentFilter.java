@@ -19,6 +19,9 @@ public class SoundFragmentFilter implements IFilter {
     private List<SourceType> source;
     private List<PlaylistItemType> type;
     private String searchTerm;
+    private String mood;
+    private Integer minBpm;
+    private Integer maxBpm;
     private int author;
     private List<UUID> brands;
     private boolean shared;
@@ -54,6 +57,9 @@ public class SoundFragmentFilter implements IFilter {
             return true;
         }
         if (shared) {
+            return true;
+        }
+        if (mood != null || minBpm != null || maxBpm != null) {
             return true;
         }
         return searchTerm != null && !searchTerm.trim().isEmpty();
