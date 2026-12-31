@@ -23,7 +23,7 @@ public class Script extends SecureDataEntity<UUID> {
     private boolean custom;
     /** The script's show is for a group of people, not only for the user who started it. */
     private boolean forGroup;
-    /** The mix types spectra may use for the script's show; empty: all of them. */
+    /** The mix types spectra may use in the script's show, for scenes without a list of their own; empty: all of them. */
     private List<String> allowedMixes;
     private List<UUID> labels;
     private boolean enabled;

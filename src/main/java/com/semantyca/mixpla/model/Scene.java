@@ -31,6 +31,8 @@ public class Scene extends SecureDataEntity<UUID> {
     private boolean allowJingles;
     private boolean allowAds;
     private double talkativity = 0.5;
+    /** The mix types spectra may use into this scene's items; empty: the script's list applies. */
+    private List<String> allowedMixes = List.of();
     private List<Integer> weekdays;
     private List<UUID> soundFragmentIds;
     private ExpirationType expiration;
