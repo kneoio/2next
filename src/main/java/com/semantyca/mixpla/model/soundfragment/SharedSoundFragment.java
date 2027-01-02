@@ -18,7 +18,6 @@ public class SharedSoundFragment  extends SecureDataEntity<UUID> {
     private Long sourceUserId;
     private String sourceUserName;
     private String sourceUserEmail;
-    private UUID targetBrandId;
     private UUID soundFragmentId;
     private OffsetDateTime expiresAt;
     private Integer playedCount;
